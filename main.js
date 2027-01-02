@@ -154,6 +154,42 @@
   function abrirH(h) { hs.forEach(function (o) { var v = o === h; o.classList.toggle('abierta', v); $('.hojaso__tit', o).setAttribute('aria-expanded', v); }); }
   hs.forEach(function (h) { h.addEventListener('click', function () { abrirH(h); }); if (matchMedia('(hover:hover)').matches) h.addEventListener('pointerenter', function () { abrirH(h); }); });
 
+  /* Pausa con botón: devuelve si está detenido */
+  function turno(el, n, ver, T, boton) {
+    var i = 0, quieto = !mov, encima = false, visto = false, reloj;
+    function pon(k) { i = (k + n) % n; ver(i); plan(); }
+    function plan() { clearTimeout(reloj); el.classList.remove('anda'); if (quieto || encima || !visto) return; el.style.setProperty('--t', T + 'ms'); void el.offsetWidth; el.classList.add('anda'); reloj = setTimeout(function () { if (d.hidden) { plan(); return; } pon(i + 1); }, T); }
+    function rot() { if (boton) { boton.classList.toggle('parado', quieto); boton.setAttribute('aria-label', quieto ? 'Reproducir' : 'Pausar'); } }
+    if (boton) boton.addEventListener('click', function () { quieto = !quieto; rot(); plan(); });
+    new IntersectionObserver(function (e) { visto = e[0].isIntersecting; plan(); }, { threshold: .3 }).observe(el); rot();
+    return { pon: pon, sobre: function (v) { encima = v; plan(); }, fin: function () { quieto = true; rot(); plan(); } };
+  }
+
+  /* Portada: cada producto cambia la escena */
+  var fr = $('.frente');
+  if (fr) (function () {
+    var cs = $$('.frente__c > li', fr), fs = $$('.fig', fr), caja = $('.frente__c', fr);
+    var t = turno(fr, cs.length, function (k) { cs.forEach(function (c, i) { c.classList.toggle('on', i === k); }); fs.forEach(function (f, i) { f.classList.toggle('on', i === k); }); if (caja.scrollWidth > caja.clientWidth + 4) caja.scrollTo({ left: cs[k].offsetLeft - caja.offsetLeft - 20, behavior: 'smooth' }); }, 4800, $('.frente__p', fr));
+    cs.forEach(function (c, i) { c.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { t.pon(i); t.sobre(true); } }); c.addEventListener('pointerleave', function () { t.sobre(false); }); c.addEventListener('focusin', function (e) { if (e.target.matches(':focus-visible')) { t.pon(i); t.sobre(true); } }); c.addEventListener('focusout', function () { t.sobre(false); }); });
+    if (mov && matchMedia('(pointer:fine)').matches) fr.addEventListener('pointermove', function (e) { fr.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); fr.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)); });
+  })();
+
+  /* Funciones de cada producto: avanzan solas hasta que eliges una */
+  $$('[data-fun]').forEach(function (b) {
+    var ls = $$('.bloque__f li', b), vs = $$('.vista', b);
+    var t = turno(b, ls.length, function (k) { ls.forEach(function (l, i) { l.classList.toggle('on', i === k); $('button', l).setAttribute('aria-pressed', i === k); }); vs.forEach(function (v, i) { v.classList.toggle('on', i === k); }); }, 4200);
+    ls.forEach(function (l, i) { $('button', l).addEventListener('click', function () { t.fin(); t.pon(i); }); });
+    b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') t.sobre(true); }); b.addEventListener('pointerleave', function () { t.sobre(false); });
+  });
+
+  /* Antes y después */
+  $$('.cotejo').forEach(function (c) {
+    var r = $('input', c), tocado = false; function pon(v) { c.style.setProperty('--x', v + '%'); }
+    r.addEventListener('input', function () { tocado = true; pon(r.value); }); r.addEventListener('pointerdown', function () { tocado = true; });
+    if (!mov) return; r.value = 88; pon(88);
+    new IntersectionObserver(function (e, o) { if (!e[0].isIntersecting) return; o.disconnect(); var t0; requestAnimationFrame(function paso(t) { if (tocado) return; t0 = t0 || t; var q = lim((t - t0 - 500) / 1700, 0, 1), v = 88 - suave(q) * 46; r.value = v; pon(v); if (q < 1) requestAnimationFrame(paso); }); }, { threshold: .5 }).observe(c);
+  });
+
   /* Preguntas: abren y cierran con altura animada, una a la vez */
   $$('.preg').forEach(function (q) {
     var c = $('.preg__c', q), an;
