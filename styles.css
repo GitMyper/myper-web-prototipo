@@ -7790,11 +7790,16 @@ em, .oscuro em, .azul em {
   text-align: center;
   padding-right: 0.045em;
   white-space: nowrap;
+  overflow: clip;
+  user-select: none;
+}
+.pie__m span {
+  display: inline-block;
+  padding-right: 0.045em;
   color: transparent;
   background: linear-gradient(rgba(35, 87, 246, 0.3), rgba(36, 157, 245, 0.05) 92%);
   background-clip: text;
   -webkit-background-clip: text;
-  user-select: none;
 }
 .pie__l {
   margin-top: 0;
@@ -9040,4 +9045,108 @@ input:focus-visible ~ .cotejo__l i {
 
 .areas label:hover input:not(:checked) + span {
   background: #dfecff;
+}
+
+/* ---------- Movimiento con el scroll (--s va de 0 a 1) ---------- */
+.mov .rev {
+  transform: translateY(44px);
+}
+.mov .rev.vivo {
+  transform: none;
+  transition-delay: calc(var(--e, 0) * 80ms);
+}
+.mov .frente .fig {
+  transform: translateY(calc(var(--s, 0) * 54px)) scale(calc(1 + var(--s, 0) * 0.05));
+}
+.mov .frente .flota {
+  translate: 0 calc(var(--s, 0) * -110px);
+}
+.mov .frente .flota.b {
+  translate: 0 calc(var(--s, 0) * -50px);
+}
+.mov .frente .frente__f::before {
+  scale: calc(1 + var(--s, 0) * 0.35);
+}
+.mov .entrada .persona > img {
+  translate: 0 calc(var(--s, 0) * 60px);
+}
+.mov .entrada .persona::before {
+  scale: calc(1 + var(--s, 0) * 0.3);
+}
+.mov .entrada .toma {
+  translate: 0 calc(var(--s, 0) * -46px);
+}
+.mov .entrada .globo {
+  scale: calc(1 - var(--s, 0) * 0.12);
+}
+.mov .entrada .fig {
+  transform: translateY(calc(var(--s, 0) * -30px));
+}
+.mov .entrada .fondo-m {
+  translate: 0 calc(var(--s, 0) * 70px);
+}
+.mov .bloque__v {
+  transform: perspective(1300px) translateY(calc((1 - var(--s, 1)) * 130px)) rotateX(calc((1 - var(--s, 1)) * 20deg)) scale(calc(0.84 + var(--s, 1) * 0.16));
+  transform-origin: 50% 0;
+}
+.mov .cierre > img {
+  translate: 0 calc((1 - var(--s, 1)) * 34%);
+}
+.mov .cierre > .gigante {
+  margin-right: calc((1 - var(--s, 1)) * -160px);
+}
+.mov .cierre::before {
+  scale: calc(0.5 + var(--s, 1) * 0.5);
+}
+.mov .cierre::after {
+  scale: calc(0.6 + var(--s, 1) * 0.4);
+}
+.mov .cinta__pista {
+  translate: calc(var(--s, 0) * -220px) 0;
+}
+.mov .pie__m span {
+  transform: translateY(calc((1 - var(--s, 1)) * 62%));
+}
+.mov .cotejo__a li > div, .mov .cotejo__d li {
+  will-change: transform;
+}
+
+/* La comparacion se queda fija mientras la linea avanza */
+@media (min-height: 600px) {
+  .mov .escena {
+    height: 270vh;
+    height: 270svh;
+    padding: 0 !important;
+    overflow: clip;
+  }
+  .mov .escena > .caja {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: 76px;
+    padding-bottom: 16px;
+  }
+  .mov .escena .cotejo {
+    flex: none;
+    height: min(480px, 100svh - 270px);
+    margin-top: 24px;
+  }
+  .mov .escena .cotejo__c .sub {
+    margin-top: 10px;
+  }
+}
+@media (min-height: 600px) and (max-width: 640px) {
+  .mov .escena .cotejo {
+    height: min(560px, 100svh - 250px);
+  }
+  .mov .escena .cotejo__a li > div {
+    zoom: 0.8;
+  }
+}
+.cotejo .cotejo__d .rot {
+  left: auto;
 }

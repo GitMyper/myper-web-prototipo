@@ -57,6 +57,13 @@
       });
     })(el);
   }
+  if (mov) {
+    $$('.sec h2, .cierre h2, .bloque h3').forEach(function (h) { h.classList.remove('rev'); h.classList.add('corte'); });
+    $$('.titu.rev, .duda > .rev').forEach(function (e) { e.classList.remove('rev'); });
+    ['.preg', '.canales > *', '.tomos > *', '.notas > *', '.par-c > *', '.pildoras > *', '.pie__g > *', '.sec .sub', '.bloque__t > p', '.bloque__f li', '.pase'].forEach(function (q) {
+      $$(q).forEach(function (e) { if (e.parentNode.closest('.rev')) return; var k = Array.prototype.indexOf.call(e.parentNode.children, e); e.classList.add('rev'); e.style.setProperty('--e', /pase|sub/.test(q) ? 0 : k % 6); });
+    });
+  }
   if (mov) $$('.corte').forEach(function (e) { partir(e, 'linea-m'); });
 
   /* Vida: se activa al verse */
@@ -71,6 +78,12 @@
       });
     }, { threshold: [0, .1, .35], rootMargin: '0px 0px -7% 0px' });
     piezas.forEach(function (p) { ojo.observe(p); });
+    // Respaldo: con un deslizamiento muy rapido el observador puede saltarse piezas; al detenerse se muestran las que ya pasaron
+    var resto = piezas.filter(function (p) { return !p.classList.contains('sim'); }), tras;
+    addEventListener('scroll', function () {
+      clearTimeout(tras);
+      tras = setTimeout(function () { resto = resto.filter(function (p) { if (!p.classList.contains('vivo') && p.getBoundingClientRect().top < innerHeight * .88) p.classList.add('vivo'); return !p.classList.contains('vivo'); }); }, 110);
+    }, { passive: true });
   }
 
   /* Ruedas de cifras: el número real ya está en el HTML */
@@ -91,35 +104,24 @@
 
   /* ---- Lo que se mueve con el scroll ---- */
   var tareas = [];
-  var af = $('.afiche');
-  if (af && mov) (function () {
-    var fijo = $('.afiche__fijo'), ob = $('.obrero'), disco = $('.disco'), tab = $('.tableta'), fin = $('.afiche__fin'), h1 = $('h1', af), pie = $('.afiche__pie'), guia = $('.afiche__guia'), ps = $$('.papel', af), base = [], meta, mx = 0, my = 0;
-    function medir() {
-      var W = fijo.clientWidth, H = fijo.clientHeight, w = ob.offsetWidth, h = ob.offsetHeight, izq = ob.offsetLeft - w / 2;
-      meta = { x: izq + w * .835, y: H - h * .14 };
-      base = ps.map(function (p) { return { x: meta.x - (p.offsetLeft + p.offsetWidth / 2), y: meta.y - (p.offsetTop + p.offsetHeight / 2) }; });
-      meta.dx = meta.x - W / 2; meta.dy = meta.y - H * .55;
-    }
-    function pintar() {
-      var p = lim((scrollY - af.offsetTop) / (af.offsetHeight - innerHeight), 0, 1);
-      ps.forEach(function (el, i) {
-        var t = lim((p - .02 - (i % 7) * .035) / .3, 0, 1), k = suave(t), z = 1 - k * .93, prof = 8 + (i % 4) * 7;
-        el.style.transform = 'translate(' + (base[i].x * k + mx * prof * (1 - k)) + 'px,' + (base[i].y * k - Math.sin(k * Math.PI) * 130 + my * prof * (1 - k)) + 'px) rotate(' + k * (i % 2 ? 220 : -200) + 'deg) scale(' + z + ')';
-        el.style.opacity = t > .93 ? 0 : 1;
-      });
-      var q = suave(lim((p - .42) / .34, 0, 1));
-      disco.style.transform = 'scale(' + (1 + q * 2.6) + ')';
-      ob.style.transform = 'translateY(' + q * 105 + '%)';
-      h1.style.transform = 'translateY(' + -q * 70 + 'vh)'; h1.style.opacity = 1 - q;
-      pie.style.opacity = guia.style.opacity = 1 - lim((p - .3) / .14, 0, 1); pie.style.visibility = p > .45 ? 'hidden' : '';
-      tab.style.opacity = lim((p - .43) / .06, 0, 1);
-      tab.style.transform = 'translate(' + meta.dx * (1 - q) + 'px,' + meta.dy * (1 - q) + 'px) rotate(' + (1 - q) * -24 + 'deg) scale(' + (.1 + q * .9) + ')';
-      var f = lim((p - .74) / .1, 0, 1); fin.style.opacity = f; fin.style.transform = 'translateY(' + (1 - f) * 30 + 'px)';
-    }
-    medir(); addEventListener('resize', function () { medir(); pintar(); }); addEventListener('load', function () { medir(); pintar(); });
-    if (matchMedia('(pointer:fine)').matches) fijo.addEventListener('pointermove', function (e) { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; requestAnimationFrame(pintar); });
-    tareas.push(pintar);
-  })();
+  var vh = innerHeight, vw = innerWidth;
+  addEventListener('resize', function () { if (innerWidth !== vw || Math.abs(innerHeight - vh) > 140) { vw = innerWidth; vh = innerHeight; } cuadro(); });
+  // Avance de 0 a 1 mientras el borde superior de «el» sube de a·vh a b·vh. «sale» recibe el valor en --s
+  function sigue(el, a, b, sale) {
+    var ult = -1; sale = sale || el;
+    tareas.push(function () { var s = lim((a - el.getBoundingClientRect().top / vh) / (a - b), 0, 1); if (s !== ult) { ult = s; sale.style.setProperty('--s', s.toFixed(3)); } });
+  }
+  if (mov) {
+    // Encabezados: parten quietos y se separan en capas al bajar
+    $$('.frente, .entrada').forEach(function (h) {
+      var f = $('.frente__f, .persona, .toma, .globo, .fig', h) || h;
+      tareas.push(function () { var t = f.getBoundingClientRect().top + scrollY, ini = Math.max(0, t - vh * .6); h.style.setProperty('--s', lim((scrollY - ini) / (vh * .8), 0, 1).toFixed(3)); });
+    });
+    $$('.bloque').forEach(function (b) { sigue(b, 1, .22); });
+    $$('.cierre').forEach(function (c) { sigue(c, 1, .3); });
+    $$('.cinta').forEach(function (c) { sigue(c, 1, 0); });
+    $$('.pie__m').forEach(function (p) { tareas.push(function () { var q = p.getBoundingClientRect(); p.style.setProperty('--s', lim((vh - q.top) / q.height, 0, 1).toFixed(3)); }); });
+  }
 
   /* Hilo: el enredo se ordena una vez, al llegar a él */
   if (mov) $$('.hilo').forEach(function (a) {
@@ -144,7 +146,6 @@
   /* Al saltar con la barra del producto, el menú no tapa el título */
   var salto = 0; $$('.barra-prod span a').forEach(function (a) { a.addEventListener('click', function () { salto = Date.now() + 1600; }); });
   menu.addEventListener('focusin', function () { menu.classList.remove('sube'); });
-  cuadro();
 
   /* Cinta continua */
   if (mov) $$('.cinta__pista').forEach(function (p) { $$('img', p).forEach(function (i) { var c = i.cloneNode(); c.alt = ''; p.appendChild(c); }); });
@@ -182,12 +183,27 @@
     b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') t.sobre(true); }); b.addEventListener('pointerleave', function () { t.sobre(false); });
   });
 
-  /* Antes y después */
+  /* Antes y después: la línea avanza con el scroll y también se puede arrastrar */
   $$('.cotejo').forEach(function (c) {
-    var r = $('input', c), tocado = false; function pon(v) { c.style.setProperty('--x', v + '%'); }
-    r.addEventListener('input', function () { tocado = true; pon(r.value); }); r.addEventListener('pointerdown', function () { tocado = true; });
-    if (!mov) return; r.value = 88; pon(88);
-    new IntersectionObserver(function (e, o) { if (!e[0].isIntersecting) return; o.disconnect(); var t0; requestAnimationFrame(function paso(t) { if (tocado) return; t0 = t0 || t; var q = lim((t - t0 - 500) / 1700, 0, 1), v = 88 - suave(q) * 46; r.value = v; pon(v); if (q < 1) requestAnimationFrame(paso); }); }, { threshold: .5 }).observe(c);
+    var r = $('input', c), esc = c.closest('.escena'), hoy = $$('.cotejo__a li > div', c), ya = $$('.cotejo__d li', c), x = 50, meta = 50, mano = false, anda = false, cols, y0 = -1;
+    function centro(e) { var p = e.closest('li'); return (p.offsetLeft + p.offsetWidth / 2) / c.clientWidth * 100; }
+    function medir() { cols = { a: hoy.map(centro), d: ya.map(centro) }; }
+    function pinta() {
+      c.style.setProperty('--x', x.toFixed(2) + '%'); if (!mov) return;
+      hoy.forEach(function (e, i) { var k = suave(lim(1 - (x - cols.a[i]) / 34, 0, 1)); e.style.transform = 'translate(' + k * 34 + 'px,' + k * (i % 2 ? 12 : -12) + 'px) rotate(' + k * (i % 2 ? 9 : -9) + 'deg) scale(' + (1 - k * .14) + ')'; });
+      ya.forEach(function (e, i) { var k = suave(lim((cols.d[i] - x) / 24 + .35, 0, 1)); e.style.transform = 'translateY(' + (1 - k) * 34 + 'px) scale(' + (.86 + k * .14) + ')'; });
+    }
+    function paso() { x += (meta - x) * .16; if (Math.abs(meta - x) < .08) x = meta; if (!mano) r.value = x; pinta(); if (x !== meta) requestAnimationFrame(paso); else anda = false; }
+    function va(v) { meta = v; if (!anda && x !== meta) { anda = true; requestAnimationFrame(paso); } }
+    r.addEventListener('input', function () { mano = true; if (mov) va(+r.value); else { x = +r.value; pinta(); } });
+    addEventListener('resize', function () { medir(); pinta(); }); medir();
+    if (!mov) { pinta(); return; }
+    x = meta = 96; r.value = 96; pinta();
+    tareas.push(function () {
+      if (scrollY === y0) return; y0 = scrollY; mano = false;
+      var q = esc.getBoundingClientRect(), p = q.height > vh * 1.5 ? -q.top / (q.height - vh) : (vh * .75 - c.getBoundingClientRect().top) / (vh * .6);
+      va(96 - lim((p - .06) / .8, 0, 1) * 104);
+    });
   });
 
   /* Preguntas: abren y cierran con altura animada, una a la vez */
@@ -312,4 +328,5 @@
     fo.addEventListener('submit', function (e) { e.preventDefault(); if (valida()) ir(n + 1); });
     $$('.atras', fo).forEach(function (b) { b.addEventListener('click', function () { ir(n - 1); }); });
   })();
+  cuadro(); addEventListener('load', cuadro);
 })();
